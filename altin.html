@@ -121,7 +121,7 @@
     <p><b>Ortalama:</b> ödediğin toplam para ÷ toplam gram. 5 gram 5.000’den, 10 gram 5.600’den aldıysan ortalaman 5.400 olur.</p>
     <p><b>İsveç, 24 ayar:</b> Guldcentrum’un aynı ağırlıktaki külçeyi satış fiyatı. Canlı altın fiyatına Guldcentrum’un payı eklenerek bulunur (5 gramda %13,6, 50 gramda %5,4 gibi; paylar 31 Aralık 2026’da sitelerinden alındı). Markaya göre birkaç yüzde fark edebilir. Küçük külçenin gramı daha pahalıdır; bu yüzden her külçeyi ayrı alım olarak gir.</p>
     <p><b>Bugün satsam:</b> Guldcentrum’un ayara göre geri alış fiyatı, aynı şekilde canlı altın fiyatından hesaplanır. 24 ayarda yeni basım külçe fiyatı kullanılır. Satmadan önce kesin fiyatı dükkândan sor.</p>
-    <p><b>Türkiye ve İsveç’teki diğer ayarlar:</b> dünya altın fiyatı (ons, dolar) ÷ 31,1035 × dolar kuru × ayar.</p>
+    <p><b>Türkiye ve İsveç’teki diğer ayarlar:</b> dünya altın fiyatı (ons, dolar) ÷ 31,1035 × dolar kuru × ayar. Türkiye’de 22 ve 14 ayar için kuyumcu satış fiyatı kullanılır: 24 ayar gramın %95’i ve %74,3’ü.</p>
     <p><b>Ayar:</b> 24 ayar tam altın sayılır; 22 ayar %91,6, 21 ayar %87,5, 18 ayar %75, 14 ayar %58,5 altındır. “Has altın karşılığı”, hepsinin 24 ayara çevrilmiş halidir.</p>
     <p>Türkiye alımların TL, İsveç alımların kron üzerinden ayrı hesaplanır. Kâr ve zarar birbirine karıştırılmaz.</p>
   </details>
@@ -157,6 +157,8 @@
   'use strict';
   var KEY='portfoyAltin_v1', PKEY='portfoyAltinFiyat', SKEY='portfoyAltinAyar';
   var FINE={24:1,22:.916,21:.875,18:.75,14:.585};
+  // Türkiye kuyumcu SATIŞ fiyatının 24 ayar grama oranı (serbest piyasa tablosu, 31.12.2026: 22 ayar 5.673 / 14 ayar 4.437 / 24 ayar 5.970 TL)
+  var SELL_TR={22:.95,14:.743};
   var M={TR:{name:'Türkiye',flag:'🇹🇷',ccy:'₺',p:'gramTry'},SE:{name:'İsveç',flag:'🇸🇪',ccy:'kr',p:'gramSek'}};
   var $=function(id){ return document.getElementById(id); };
   var get=function(k,d){ try{ var v=JSON.parse(localStorage.getItem(k)); return v==null?d:v; }catch(e){ return d; } };
@@ -195,7 +197,7 @@
   // Bugünkü SATIŞ fiyatı (yerine yenisini alsan ne ödersin). İsveç 24 ayar: Guldcentrum külçe fiyatı.
   function worth(m,k,g){
     if(m==='SE'&&k===24&&price&&price.gc) return barPrice(g);
-    var p=price&&price[M[m].p]; return p?p*FINE[k]*g:null;
+    var p=price&&price[M[m].p]; return p?p*(m==='TR'&&SELL_TR[k]||FINE[k])*g:null;
   }
   // Aynı ağırlıkta külçe varsa onun fiyatı; yoksa külçelere böl (15 gr = 10 + 5).
   function barPrice(g){
@@ -238,7 +240,7 @@
         '<div class="kv"><span class="mut">Ortalama alışın</span><span class="num">'+money(r.cost/r.g,m,2)+'</span></div>'+
         '<div class="kv"><span class="mut">'+(k===24?nowL:'Şu an 1 gram')+'</span><span class="num">'+money(r.val==null?null:r.val/r.g,m,2)+'</span></div></div>';
     });
-    if(m==='TR'&&Number(spread.TR)&&s.val!=null){ var sv=s.val*(1-spread.TR/100);
+    if(m==='TR'&&Number(spread.TR)&&s.val!=null){ var sv=s.pure*price.gramTry*(1-spread.TR/100);
       h+='<div class="karat"><div class="kv"><span>Bugün bozdursan</span><span class="num">'+money(sv,m)+'</span></div><div class="kv"><span class="mut">Alışına göre farkı</span><span class="num '+cls(sv-s.cost)+'">'+diff(sv,s.cost,m)+'</span></div></div>'; }
     return h+'</section>';
   }
@@ -290,7 +292,7 @@
   function formSum(){
     var g=num($('fG').value), p=num($('fP').value,true), c=M[F.m].ccy, gc=F.m==='SE'&&F.k===24&&price&&price.gc;
     $('fPl').textContent=(F.t==='gram'?'1 gram fiyatı':'Toplam ödediğim')+' ('+c+')';
-    if(!(g>0&&p>0)){ if(gc&&g>0){ $('fSum').textContent='Guldcentrum bugün '+gr(g)+' külçeyi '+money(barPrice(g),'SE')+' satıyor'; return; } var n=price&&price[M[F.m].p]; $('fSum').textContent=n?'Bugün piyasada '+F.k+' ayar gram: '+money(n*FINE[F.k],F.m,2):''; return; }
+    if(!(g>0&&p>0)){ if(gc&&g>0){ $('fSum').textContent='Guldcentrum bugün '+gr(g)+' külçeyi '+money(barPrice(g),'SE')+' satıyor'; return; } var n=price&&price[M[F.m].p]; $('fSum').textContent=n?'Bugün piyasada '+F.k+' ayar gram: '+money(worth(F.m,F.k,1),F.m,2):''; return; }
     var tot=F.t==='gram'?g*p:p;
     $('fSum').textContent=gr(g)+' × '+money(tot/g,F.m,2)+' = '+money(tot,F.m,2);
   }
