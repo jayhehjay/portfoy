@@ -91,6 +91,19 @@
 
   <div class="markets" id="markets"></div>
 
+  <section class="card" id="sell" hidden>
+    <div class="lhead"><h2>Bugün Guldcentrum’a satsam?</h2>
+      <div class="seg" id="sAll"><button data-v="" aria-pressed="true">İsveç alımlarım</button><button data-v="1">Tüm altınım</button></div></div>
+    <div class="pl num" id="sVal"></div>
+    <div class="mut num" id="sSub" style="font-size:14px"></div>
+    <div id="sDiff" style="font-size:14px;margin-top:4px"></div>
+    <div class="mut stamp">Tahmini tutar. Satmadan önce kesin fiyatı dükkândan sor.</div>
+    <div class="karat"><label for="cG">Bir kısmını satsam: kaç gram?</label>
+      <input id="cG" inputmode="decimal" autocomplete="off" placeholder="5">
+      <div class="seg" id="cK" style="margin:8px 0"><button data-v="24" aria-pressed="true">24</button><button data-v="22">22</button><button data-v="21">21</button><button data-v="18">18</button><button data-v="14">14</button></div>
+      <div class="sum num" id="cOut" aria-live="polite"></div></div>
+  </section>
+
   <section class="card">
     <div class="lhead"><h2>Alımlarım</h2>
       <div class="seg" id="filter"><button data-v="" aria-pressed="true">Hepsi</button><button data-v="TR">Türkiye</button><button data-v="SE">İsveç</button></div></div>
@@ -106,7 +119,9 @@
 
   <details class="card"><summary>Nasıl hesaplanıyor?</summary>
     <p><b>Ortalama:</b> ödediğin toplam para ÷ toplam gram. 5 gram 5.000’den, 10 gram 5.600’den aldıysan ortalaman 5.400 olur.</p>
-    <p><b>Güncel fiyat:</b> dünya altın fiyatı (ons, dolar) ÷ 31,1035 × dolar kuru. Kuyumcunun fiyatı bundan biraz farklıdır; bozdururken genelde daha düşük verir. Bu farkı Ayarlar’dan girebilirsin.</p>
+    <p><b>İsveç, 24 ayar:</b> Guldcentrum’un aynı ağırlıktaki külçeyi satış fiyatı. Canlı altın fiyatına Guldcentrum’un payı eklenerek bulunur (5 gramda %13,6, 50 gramda %5,4 gibi; paylar 31 Aralık 2026’da sitelerinden alındı). Markaya göre birkaç yüzde fark edebilir. Küçük külçenin gramı daha pahalıdır; bu yüzden her külçeyi ayrı alım olarak gir.</p>
+    <p><b>Bugün satsam:</b> Guldcentrum’un ayara göre geri alış fiyatı, aynı şekilde canlı altın fiyatından hesaplanır. 24 ayarda yeni basım külçe fiyatı kullanılır. Satmadan önce kesin fiyatı dükkândan sor.</p>
+    <p><b>Türkiye ve İsveç’teki diğer ayarlar:</b> dünya altın fiyatı (ons, dolar) ÷ 31,1035 × dolar kuru × ayar.</p>
     <p><b>Ayar:</b> 24 ayar tam altın sayılır; 22 ayar %91,6, 21 ayar %87,5, 18 ayar %75, 14 ayar %58,5 altındır. “Has altın karşılığı”, hepsinin 24 ayara çevrilmiş halidir.</p>
     <p>Türkiye alımların TL, İsveç alımların kron üzerinden ayrı hesaplanır. Kâr ve zarar birbirine karıştırılmaz.</p>
   </details>
@@ -129,9 +144,9 @@
 </form></dialog>
 
 <dialog id="sdlg" aria-labelledby="sTitle"><form id="sform" novalidate>
-  <h2 id="sTitle">Bozdurma farkı</h2>
-  <p class="mut" style="margin:0;font-size:14px">Bozdururken kuyumcu piyasa fiyatından yüzde kaç düşük veriyor? Buraya yazarsan kâr ve zarar eline geçecek paraya göre hesaplanır. 0 bırakırsan piyasa fiyatı kullanılır.</p>
-  <div class="two"><div><label for="sTR">Türkiye (%)</label><input id="sTR" inputmode="decimal"></div><div><label for="sSE">İsveç (%)</label><input id="sSE" inputmode="decimal"></div></div>
+  <h2 id="sTitle">Türkiye bozdurma farkı</h2>
+  <p class="mut" style="margin:0;font-size:14px">Bozdururken kuyumcu piyasa fiyatından yüzde kaç düşük veriyor? Yazarsan Türkiye kartında “Bugün bozdursan” satırı çıkar. Asıl kâr ve zarar değişmez. İsveç için gerek yok, Guldcentrum’un geri alış fiyatı otomatik hesaplanıyor.</p>
+  <div><label for="sTR">Türkiye (%)</label><input id="sTR" inputmode="decimal"></div>
   <div class="err" id="sErr" role="alert" hidden></div>
   <div class="acts"><button type="button" class="btn" id="sCancel">Vazgeç</button><button class="btn main">Kaydet</button></div>
 </form></dialog>
@@ -177,8 +192,23 @@
 
   // Kayıt: m=ülke, k=ayar, d=tarih, g=gram, t=ödenen toplam, n=not
   var list=load(), price=get(PKEY,null), live=false, spread=get(SKEY,{}), filter='', edit=null, F={};
-  var disc=function(m){ return 1-(Number(spread[m])||0)/100; };
-  var now=function(m,k){ var p=price&&price[M[m].p]; return p?p*FINE[k]*disc(m):null; };
+  // Bugünkü SATIŞ fiyatı (yerine yenisini alsan ne ödersin). İsveç 24 ayar: Guldcentrum külçe fiyatı.
+  function worth(m,k,g){
+    if(m==='SE'&&k===24&&price&&price.gc) return barPrice(g);
+    var p=price&&price[M[m].p]; return p?p*FINE[k]*g:null;
+  }
+  // Aynı ağırlıkta külçe varsa onun fiyatı; yoksa külçelere böl (15 gr = 10 + 5).
+  function barPrice(g){
+    var bars=price.gc.bars, near=function(a,b){ return Math.abs(a-b)<=b*.003; }, i, n, tot=0, last;
+    for(i=0;i<bars.length;i++) if(near(g,bars[i].g)) return bars[i].sell;
+    var oz=bars.filter(function(b){return near(b.g,31.1);})[0]; n=Math.round(g/31.1);
+    if(oz&&n>1&&near(g,31.1*n)) return oz.sell*n;
+    var gb=bars.filter(function(b){ return !near(b.g,31.1)&&!near(b.g,15.55); }).sort(function(a,b){return b.g-a.g;});
+    gb.forEach(function(b){ n=Math.floor(g/b.g+1e-6); tot+=n*b.sell; g-=n*b.g; last=b; });
+    return tot+(g>1e-6?g*last.sell/last.g:0);
+  }
+  // Bugün geri satarsan eline geçen para (SEK, Guldcentrum geri alış fiyatı)
+  function sellSek(k,g){ var b=price&&price.gc&&price.gc.buy[k]; return b?b*g:null; }
   function save(next){
     if(!put(KEY,next)){ toast('Kaydedilemedi: cihazın hafızası dolu veya gizli sekmedesin.'); return false; }
     list=next; render(); return true;
@@ -186,7 +216,7 @@
 
   function sum(rows){
     var r={g:0,pure:0,cost:0,val:0};
-    rows.forEach(function(x){ var p=now(x.m,x.k); r.g+=x.g; r.pure+=x.g*FINE[x.k]; r.cost+=x.t; r.val=p==null||r.val==null?null:r.val+p*x.g; });
+    rows.forEach(function(x){ var p=worth(x.m,x.k,x.g); r.g+=x.g; r.pure+=x.g*FINE[x.k]; r.cost+=x.t; r.val=p==null||r.val==null?null:r.val+p; });
     r.pl=r.val==null?null:r.val-r.cost; r.pct=r.pl==null?null:r.pl/r.cost*100; return r;
   }
   var plText=function(r,m){ return r.pl==null?'—':signed(r.pl,function(v){return money(v,m);})+' ('+signed(r.pct,function(v){return '%'+nf(v,1,1);})+')'; };
@@ -194,25 +224,43 @@
   function marketCard(m){
     var rows=list.filter(function(x){return x.m===m;}), h='<section class="card"><div class="mhead"><h2>'+M[m].flag+' '+M[m].name+'</h2>';
     if(!rows.length) return h+'</div><p class="mut" style="margin:10px 0 0">Henüz alım yok.</p></section>';
-    var nowL=disc(m)<1?'Bozdursan 1 gram':'Şu an 1 gram', s=sum(rows), ks=Object.keys(FINE).map(Number).sort(function(a,b){return b-a;}).filter(function(k){ return rows.some(function(x){return x.k===k;}); });
+    var gc=m==='SE'&&price&&price.gc, nowL=gc?'Guldcentrum satışı, 1 gram':'Şu an 1 gram', s=sum(rows), ks=Object.keys(FINE).map(Number).sort(function(a,b){return b-a;}).filter(function(k){ return rows.some(function(x){return x.k===k;}); });
     var one=ks.length===1, k=one?ks[0]:24, avg=one?s.cost/s.g:s.cost/s.pure;
     h+='<span class="num">'+gr(s.g)+'</span></div>'+
       '<div class="pl num '+cls(s.pl)+'">'+plText(s,m)+'</div><div class="mut" style="font-size:13.5px">'+(s.pl==null?'Fiyat bekleniyor':s.pl>=0?'kârdasın':'zarardasın')+'</div>'+
       '<div class="vs"><div><span>Ortalama alışın'+(one?'':' (24 ayar karşılığı)')+'</span><b class="num">'+money(avg,m,2)+'</b></div>'+
-      '<div><span>'+nowL+' ('+k+' ayar)</span><b class="num">'+money(now(m,k),m,2)+'</b></div></div>'+
+      '<div><span>'+nowL+' ('+k+' ayar)</span><b class="num">'+money(s.val==null?null:s.val/(one?s.g:s.pure),m,2)+'</b></div></div>'+
       '<div class="kv"><span class="mut">Ödediğin</span><span class="num">'+money(s.cost,m)+'</span></div>'+
       '<div class="kv"><span class="mut">Bugünkü değeri</span><span class="num">'+money(s.val,m)+'</span></div>';
     if(!one) ks.forEach(function(k){
       var r=sum(rows.filter(function(x){return x.k===k;}));
       h+='<div class="karat"><div class="kv"><span>'+k+' ayar · <span class="num">'+gr(r.g)+'</span></span><span class="num '+cls(r.pl)+'">'+plText(r,m)+'</span></div>'+
         '<div class="kv"><span class="mut">Ortalama alışın</span><span class="num">'+money(r.cost/r.g,m,2)+'</span></div>'+
-        '<div class="kv"><span class="mut">'+nowL+'</span><span class="num">'+money(now(m,k),m,2)+'</span></div></div>';
+        '<div class="kv"><span class="mut">'+(k===24?nowL:'Şu an 1 gram')+'</span><span class="num">'+money(r.val==null?null:r.val/r.g,m,2)+'</span></div></div>';
     });
+    if(m==='TR'&&Number(spread.TR)&&s.val!=null){ var sv=s.val*(1-spread.TR/100);
+      h+='<div class="karat"><div class="kv"><span>Bugün bozdursan</span><span class="num">'+money(sv,m)+'</span></div><div class="kv"><span class="mut">Alışına göre farkı</span><span class="num '+cls(sv-s.cost)+'">'+diff(sv,s.cost,m)+'</span></div></div>'; }
     return h+'</section>';
+  }
+  function diff(v,c,m){ return plText({pl:v-c,pct:(v-c)/c*100},m); }
+
+  /* ---------- Bugün satsam ne eder? ---------- */
+  var sellAll=false, calcK=24;
+  function renderSell(){
+    $('sell').hidden=!(price&&price.gc); if($('sell').hidden) return;
+    var rows=list.filter(function(x){return sellAll||x.m==='SE';}), v=0,c=0,g=0;
+    rows.forEach(function(x){ v+=sellSek(x.k,x.g); c+=x.t; g+=x.g; });
+    var tl=function(k){ return money(k*price.gramTry/price.gramSek,'TR'); };
+    $('sVal').textContent=money(v,'SE');
+    $('sSub').textContent=rows.length?gr(g)+' · yaklaşık '+tl(v):'Bu seçimde altın yok.';
+    $('sDiff').innerHTML=rows.length&&!sellAll?'<span class="mut">Ödediğin '+money(c,'SE')+' · farkı</span> <span class="num '+cls(v-c)+'">'+diff(v,c,'SE')+'</span>':'';
+    var q=num($('cG').value), cv=q>0?sellSek(calcK,q):null;
+    $('cOut').innerHTML=cv==null?'<span class="mut">Gramı yaz, Guldcentrum’un bugün ne vereceğini gör.</span>':
+      '<b>'+money(cv,'SE')+'</b> · yaklaşık '+tl(cv)+'<br><span class="mut">1 gramına '+money(cv/q,'SE',2)+' veriyor</span>';
   }
 
   function render(){
-    var g=0,pure=0,w=0; list.forEach(function(x){ g+=x.g; pure+=x.g*FINE[x.k]; w+=x.g*FINE[x.k]*disc(x.m); });
+    var g=0,pure=0,w=0; list.forEach(function(x){ g+=x.g; pure+=x.g*FINE[x.k]; if(price) w+=worth(x.m,x.k,x.g)/price[M[x.m].p]; });
     $('tGram').textContent=gr(g);
     $('tVal').textContent=price&&g?'Bugün '+money(w*price.gramTry,'TR')+'  =  '+money(w*price.gramSek,'SE'):'';
     $('tPure').textContent=g&&Math.abs(pure-g)>1e-9?'Has altın karşılığı '+gr(pure):'';
@@ -221,6 +269,7 @@
         return '<span><span class="mut">24 ayar gram</span> <b class="num">'+money(p,m,2)+'</b>'+(c==null?'':' <span class="num '+cls(c)+'">'+signed(c,function(v){return '%'+nf(v,2,2);})+'</span>')+'</span>'; }).join('');
       $('stamp').textContent=(live?'Canlı piyasa fiyatı · ':'Son bilinen fiyat · ')+new Date(price.t*1000).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
     }
+    renderSell();
     $('markets').innerHTML=marketCard('TR')+marketCard('SE');
     var rows=list.filter(function(x){return !filter||x.m===filter;}).sort(function(a,b){ return a.d<b.d?1:a.d>b.d?-1:a.id<b.id?1:-1; });
     $('list').innerHTML=rows.map(function(x){ var r=sum([x]);
@@ -239,9 +288,9 @@
   function seg(id,v){ [].forEach.call($(id).children,function(b){ b.setAttribute('aria-pressed',String(b.dataset.v===String(v))); }); }
   function segOn(id,fn){ $(id).addEventListener('click',function(e){ var b=e.target.closest('button'); if(b){ seg(id,b.dataset.v); fn(b.dataset.v); } }); }
   function formSum(){
-    var g=num($('fG').value), p=num($('fP').value,true), c=M[F.m].ccy;
+    var g=num($('fG').value), p=num($('fP').value,true), c=M[F.m].ccy, gc=F.m==='SE'&&F.k===24&&price&&price.gc;
     $('fPl').textContent=(F.t==='gram'?'1 gram fiyatı':'Toplam ödediğim')+' ('+c+')';
-    if(!(g>0&&p>0)){ var n=price&&price[M[F.m].p]; $('fSum').textContent=n?'Bugün piyasada '+F.k+' ayar gram: '+money(n*FINE[F.k],F.m,2):''; return; }
+    if(!(g>0&&p>0)){ if(gc&&g>0){ $('fSum').textContent='Guldcentrum bugün '+gr(g)+' külçeyi '+money(barPrice(g),'SE')+' satıyor'; return; } var n=price&&price[M[F.m].p]; $('fSum').textContent=n?'Bugün piyasada '+F.k+' ayar gram: '+money(n*FINE[F.k],F.m,2):''; return; }
     var tot=F.t==='gram'?g*p:p;
     $('fSum').textContent=gr(g)+' × '+money(tot/g,F.m,2)+' = '+money(tot,F.m,2);
   }
@@ -257,6 +306,7 @@
   segOn('fT',function(v){ if(v===F.t) return; // girilen fiyatı yeni biçime çevir
     var g=num($('fG').value), p=num($('fP').value,true); F.t=v;
     if(g>0&&p>0) $('fP').value=String(Math.round((v==='total'?p*g:p/g)*100)/100).replace('.',','); formSum(); });
+  segOn('sAll',function(v){sellAll=!!v;renderSell();}); segOn('cK',function(v){calcK=+v;renderSell();}); $('cG').oninput=renderSell;
   segOn('filter',function(v){filter=v;render();});
   $('fG').oninput=$('fP').oninput=formSum;
   $('form').addEventListener('submit',function(e){ e.preventDefault();
@@ -274,11 +324,11 @@
   $('addBtn').onclick=function(){ openForm(); };
   $('list').onclick=function(e){ var b=e.target.closest('[data-id]'); if(b) openForm(list.find(function(x){return x.id===b.dataset.id;})); };
 
-  $('setBtn').onclick=function(){ ['TR','SE'].forEach(function(m){ $('s'+m).value=String(spread[m]||0).replace('.',','); }); $('sErr').hidden=true; $('sdlg').showModal(); };
+  $('setBtn').onclick=function(){ $('sTR').value=String(spread.TR||0).replace('.',','); $('sErr').hidden=true; $('sdlg').showModal(); };
   $('sCancel').onclick=function(){ $('sdlg').close(); };
-  $('sform').addEventListener('submit',function(e){ e.preventDefault(); var a=num($('sTR').value||'0'), b=num($('sSE').value||'0');
-    if(!(a>=0&&a<50&&b>=0&&b<50)){ $('sErr').textContent='0 ile 50 arasında bir sayı yaz.'; $('sErr').hidden=false; return; }
-    spread={TR:a,SE:b}; put(SKEY,spread); $('sdlg').close(); render(); });
+  $('sform').addEventListener('submit',function(e){ e.preventDefault(); var a=num($('sTR').value||'0');
+    if(!(a>=0&&a<50)){ $('sErr').textContent='0 ile 50 arasında bir sayı yaz.'; $('sErr').hidden=false; return; }
+    spread={TR:a}; put(SKEY,spread); $('sdlg').close(); render(); });
 
   var tt; function toast(msg,undo){ var el=$('toast'), b=el.lastElementChild; el.firstElementChild.textContent=msg; b.hidden=!undo; b.onclick=function(){ el.hidden=true; undo(); };
     el.hidden=false; clearTimeout(tt); tt=setTimeout(function(){el.hidden=true;},undo?7000:3500); }
@@ -295,7 +345,7 @@
       var raw=o&&Array.isArray(o.gold)?o.gold:null, rows=raw&&raw.map(clean).filter(Boolean);
       if(!raw||(raw.length&&!rows.length)){ toast('Bu dosya bir altın yedeği değil.'); return; }
       if(!confirm('Yedekte '+rows.length+' alım var. Şu anki '+list.length+' alımın yerine geçsin mi?')) return;
-      if(o.spread&&typeof o.spread==='object'){ spread={}; ['TR','SE'].forEach(function(m){ var v=Number(o.spread[m]); spread[m]=v>=0&&v<50?v:0; }); put(SKEY,spread); }
+      if(o.spread&&typeof o.spread==='object'){ var v=Number(o.spread.TR); spread={TR:v>=0&&v<50?v:0}; put(SKEY,spread); }
       if(save(rows)) toast(rows.length+' alım yüklendi'+(rows.length<raw.length?', '+(raw.length-rows.length)+' bozuk kayıt atlandı':'')); }); };
 
   if(new URLSearchParams(location.search).get('me')==='1') $('back').href='/?me=1';

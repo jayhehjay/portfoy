@@ -1166,6 +1166,21 @@ def fetch_fx():
 OUNCE_G = 31.1034768      # 1 troy ons = 31,1034768 gram
 _altin_cache = {"t": 0, "data": None}
 
+# Guldcentrum fiyatlari = canli altin fiyati x sabit pay. Paylar sitedeki acik fiyatlardan
+# GC_DATE gunu okundu (stoktaki yeni kulceler, markalarin medyani). Site payini degistirirse
+# bu tablo elle guncellenir; sitenin fiyat API'si giris istedigi icin otomatik cekilmiyor.
+GC_DATE = "2026-12-31"
+GC_REF = 1221.688                # o andaki 24 ayar geri alis, SEK/gram (= spot)
+GC_SELL = {2: 2919.5, 2.5: 3506, 5: 6939, 10: 13572, 15.55: 20619.5, 20: 25885, 31.1: 40160,
+           50: 64346, 100: 128784, 250: 318830, 500: 631247, 1000: 1250888}      # kulce, SEK
+GC_BUY = {"24": 1221.688, "22": 1102.280, "21": 994.820, "18": 852.703, "14": 652.909}   # SEK/gram
+
+def guldcentrum_prices(gram_sek):
+    f = gram_sek / GC_REF
+    return {"date": GC_DATE,
+            "bars": [{"g": g, "sell": p * f} for g, p in sorted(GC_SELL.items())],
+            "buy": {k: v * f for k, v in GC_BUY.items()}}
+
 def fetch_altin():
     """24 ayar gram altin: TL ve SEK (ons fiyati / 31,1035 x dolar kuru). /altin.html kullanir."""
     now = time.time()
@@ -1182,6 +1197,7 @@ def fetch_altin():
         fx = fetch_quote(sym)
         out[key] = usd / OUNCE_G * fx["price"]
         out[key + "Prev"] = (prev / OUNCE_G * fx["prev"]) if (prev and fx.get("prev")) else None
+    out["gc"] = guldcentrum_prices(out["gramSek"])
     _altin_cache["data"] = out; _altin_cache["t"] = now
     return out
 
