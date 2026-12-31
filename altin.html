@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Altın Birikimim</title>
+<meta name="theme-color" content="#0a0d11">
+<style>
+  :root { color-scheme:dark; --bg:#0a0d11; --panel:#10151b; --panel2:#17202a; --line:#24303c; --ink:#ecf1f7; --mut:#96a4b4;
+    --gold:#e6b45c; --on-gold:#1b1304; --pos:#37d385; --neg:#f4685c; --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace; }
+  @media (prefers-color-scheme:light) { :root:not([data-theme="dark"]) { color-scheme:light; --bg:#eef0f4; --panel:#fff; --panel2:#f1f4f8; --line:#d5dde6; --ink:#0d141b; --mut:#52616f;
+    --gold:#8f640c; --on-gold:#fff; --pos:#0b7440; --neg:#c02d22; } }
+  :root[data-theme="light"] { color-scheme:light; --bg:#eef0f4; --panel:#fff; --panel2:#f1f4f8; --line:#d5dde6; --ink:#0d141b; --mut:#52616f;
+    --gold:#8f640c; --on-gold:#fff; --pos:#0b7440; --neg:#c02d22; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); }
+  .wrap { max-width:860px; margin:0 auto; display:flex; flex-direction:column; gap:16px; }
+  button,input { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  :focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  header { display:flex; align-items:center; gap:12px; }
+  header a { color:var(--mut); text-decoration:none; font-size:26px; line-height:1; min-width:44px; min-height:44px; margin-left:-12px; display:grid; place-items:center; }
+  h1 { font-size:20px; margin:0; flex:1; }
+  h2 { font-size:17px; margin:0; }
+  .num { font-family:var(--mono); font-variant-numeric:tabular-nums; }
+  .mut { color:var(--mut); } .pos { color:var(--pos); } .neg { color:var(--neg); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; min-width:0; }
+  .total .big { font-size:clamp(34px,10vw,46px); font-weight:650; line-height:1.1; letter-spacing:-.02em; color:var(--gold); }
+  .total .val { font-size:16px; margin-top:6px; }
+  .prices { display:flex; flex-wrap:wrap; gap:6px 22px; border-top:1px solid var(--line); margin-top:14px; padding-top:12px; font-size:14px; }
+  .warn { color:var(--neg); font-size:13px; margin-top:8px; }
+  .stamp { font-size:12.5px; margin-top:8px; }
+  .markets { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); }
+  .mhead { display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
+  .pl { font-size:26px; font-weight:650; margin:10px 0 0; letter-spacing:-.01em; }
+  .vs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:14px 0; }
+  .vs div { background:var(--panel2); border-radius:10px; padding:10px 12px; min-width:0; }
+  .vs span { display:block; font-size:12.5px; color:var(--mut); }
+  .vs b { font-size:16px; font-weight:650; }
+  .kv { display:flex; justify-content:space-between; gap:10px; padding:4px 0; font-size:14px; }
+  .karat { border-top:1px solid var(--line); margin-top:10px; padding-top:10px; font-size:14px; }
+  .karat .kv:first-child { font-weight:600; }
+  .lhead { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px; }
+  .seg { display:flex; background:var(--panel2); border-radius:10px; padding:3px; gap:3px; }
+  .seg button { flex:1; border:0; background:none; border-radius:8px; padding:9px 12px; min-height:40px; color:var(--mut); white-space:nowrap; }
+  .seg button[aria-pressed="true"] { background:var(--gold); color:var(--on-gold); font-weight:650; }
+  .item { display:grid; grid-template-columns:1fr auto; gap:2px 12px; width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--line); padding:12px 0; }
+  .item:hover { background:var(--panel2); }
+  .item .r { text-align:right; }
+  .item small { font-size:13px; color:var(--mut); overflow-wrap:anywhere; }
+  .item small.pos { color:var(--pos); } .item small.neg { color:var(--neg); }
+  .empty { padding:22px 0 10px; color:var(--mut); }
+  .tools { display:flex; gap:8px; flex-wrap:wrap; }
+  .btn { background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:10px 14px; min-height:44px; }
+  .btn.main { background:var(--gold); border-color:var(--gold); color:var(--on-gold); font-weight:650; }
+  .btn.del { color:var(--neg); }
+  .bar { position:fixed; left:0; right:0; bottom:0; padding:12px 16px calc(12px + env(safe-area-inset-bottom)); background:var(--bg); border-top:1px solid var(--line); }
+  .bar .btn { display:block; width:100%; max-width:860px; margin:0 auto; font-size:17px; min-height:50px; }
+  dialog { border:1px solid var(--line); border-radius:16px; background:var(--panel); color:var(--ink); padding:18px; width:min(460px,calc(100vw - 24px)); max-height:92dvh; overflow:auto; }
+  dialog::backdrop { background:rgba(0,0,0,.6); }
+  form { display:flex; flex-direction:column; gap:14px; }
+  label,.lab { font-size:13.5px; color:var(--mut); display:block; margin-bottom:5px; }
+  input:not([type=file]) { width:100%; font-size:17px; padding:11px 12px; min-height:46px; background:var(--panel2); border:1px solid var(--line); border-radius:10px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .two > * { min-width:0; }
+  .sum { background:var(--panel2); border-radius:10px; padding:10px 12px; font-size:14px; min-height:42px; }
+  .err { color:var(--neg); font-size:14px; }
+  .acts { display:flex; gap:8px; } .acts .main { flex:1; }
+  details p { margin:8px 0; font-size:14px; color:var(--mut); }
+  summary { cursor:pointer; padding:4px 0; }
+  .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(92px + env(safe-area-inset-bottom)); background:var(--ink); color:var(--bg); border-radius:10px; padding:10px 14px; display:flex; gap:14px; align-items:center; max-width:calc(100vw - 32px); }
+  .toast button { background:none; border:0; font-weight:700; text-decoration:underline; min-height:32px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><a href="/" id="back" aria-label="Portföye dön">‹</a><h1>Altın Birikimim</h1>
+    <button class="btn" id="setBtn">Ayarlar</button></header>
+
+  <section class="card total" aria-label="Toplam">
+    <div class="mut">Toplam altının</div>
+    <div class="big num" id="tGram">0 gr</div>
+    <div class="val num" id="tVal"></div>
+    <div class="mut" id="tPure" style="font-size:13.5px;margin-top:4px"></div>
+    <div class="prices" id="prices"><span class="mut">Fiyatlar yükleniyor…</span></div>
+    <div class="mut stamp" id="stamp"></div>
+    <div class="warn" id="warn" role="status" hidden></div>
+  </section>
+
+  <div class="markets" id="markets"></div>
+
+  <section class="card">
+    <div class="lhead"><h2>Alımlarım</h2>
+      <div class="seg" id="filter"><button data-v="" aria-pressed="true">Hepsi</button><button data-v="TR">Türkiye</button><button data-v="SE">İsveç</button></div></div>
+    <div id="list"></div>
+  </section>
+
+  <section class="card">
+    <h2>Yedek</h2>
+    <p class="mut" style="margin:6px 0 12px;font-size:14px">Kayıtların yalnızca bu cihazda durur. Telefon değişirse veya tarayıcı verisi silinirse kaybolmaması için ara sıra yedek al.</p>
+    <div class="tools"><button class="btn" id="expBtn">Yedek al</button><button class="btn" id="impBtn">Yedekten yükle</button><button class="btn" id="csvBtn">Excel için indir (CSV)</button>
+      <input type="file" id="file" accept="application/json,.json" hidden></div>
+  </section>
+
+  <details class="card"><summary>Nasıl hesaplanıyor?</summary>
+    <p><b>Ortalama:</b> ödediğin toplam para ÷ toplam gram. 5 gram 5.000’den, 10 gram 5.600’den aldıysan ortalaman 5.400 olur.</p>
+    <p><b>Güncel fiyat:</b> dünya altın fiyatı (ons, dolar) ÷ 31,1035 × dolar kuru. Kuyumcunun fiyatı bundan biraz farklıdır; bozdururken genelde daha düşük verir. Bu farkı Ayarlar’dan girebilirsin.</p>
+    <p><b>Ayar:</b> 24 ayar tam altın sayılır; 22 ayar %91,6, 21 ayar %87,5, 18 ayar %75, 14 ayar %58,5 altındır. “Has altın karşılığı”, hepsinin 24 ayara çevrilmiş halidir.</p>
+    <p>Türkiye alımların TL, İsveç alımların kron üzerinden ayrı hesaplanır. Kâr ve zarar birbirine karıştırılmaz.</p>
+  </details>
+</div>
+
+<div class="bar"><button class="btn main" id="addBtn">+ Altın ekle</button></div>
+
+<dialog id="dlg" aria-labelledby="dTitle"><form id="form" novalidate>
+  <h2 id="dTitle">Altın ekle</h2>
+  <div><span class="lab">Nereden aldın?</span><div class="seg" id="fM"><button type="button" data-v="TR">Türkiye (₺)</button><button type="button" data-v="SE">İsveç (kr)</button></div></div>
+  <div><span class="lab">Kaç ayar?</span><div class="seg" id="fK"><button type="button" data-v="24">24</button><button type="button" data-v="22">22</button><button type="button" data-v="21">21</button><button type="button" data-v="18">18</button><button type="button" data-v="14">14</button></div></div>
+  <div class="two"><div><label for="fD">Tarih</label><input type="date" id="fD"></div>
+    <div><label for="fG">Kaç gram?</label><input id="fG" inputmode="decimal" autocomplete="off" placeholder="5"></div></div>
+  <div><span class="lab">Fiyatı nasıl gireceksin?</span><div class="seg" id="fT"><button type="button" data-v="gram">1 gram fiyatı</button><button type="button" data-v="total">Toplam ödediğim</button></div></div>
+  <div><label for="fP" id="fPl">1 gram fiyatı</label><input id="fP" inputmode="decimal" autocomplete="off"></div>
+  <div class="sum num" id="fSum" aria-live="polite"></div>
+  <div><label for="fN">Not (istersen)</label><input id="fN" maxlength="80" placeholder="Kuyumcu, banka…"></div>
+  <div class="err" id="fErr" role="alert" hidden></div>
+  <div class="acts"><button type="button" class="btn del" id="fDel">Sil</button><button type="button" class="btn" id="fCancel">Vazgeç</button><button class="btn main">Kaydet</button></div>
+</form></dialog>
+
+<dialog id="sdlg" aria-labelledby="sTitle"><form id="sform" novalidate>
+  <h2 id="sTitle">Bozdurma farkı</h2>
+  <p class="mut" style="margin:0;font-size:14px">Bozdururken kuyumcu piyasa fiyatından yüzde kaç düşük veriyor? Buraya yazarsan kâr ve zarar eline geçecek paraya göre hesaplanır. 0 bırakırsan piyasa fiyatı kullanılır.</p>
+  <div class="two"><div><label for="sTR">Türkiye (%)</label><input id="sTR" inputmode="decimal"></div><div><label for="sSE">İsveç (%)</label><input id="sSE" inputmode="decimal"></div></div>
+  <div class="err" id="sErr" role="alert" hidden></div>
+  <div class="acts"><button type="button" class="btn" id="sCancel">Vazgeç</button><button class="btn main">Kaydet</button></div>
+</form></dialog>
+<div class="toast" id="toast" role="status" hidden><span></span><button hidden>Geri al</button></div>
+
+<script>
+(function(){
+  'use strict';
+  var KEY='portfoyAltin_v1', PKEY='portfoyAltinFiyat', SKEY='portfoyAltinAyar';
+  var FINE={24:1,22:.916,21:.875,18:.75,14:.585};
+  var M={TR:{name:'Türkiye',flag:'🇹🇷',ccy:'₺',p:'gramTry'},SE:{name:'İsveç',flag:'🇸🇪',ccy:'kr',p:'gramSek'}};
+  var $=function(id){ return document.getElementById(id); };
+  var get=function(k,d){ try{ var v=JSON.parse(localStorage.getItem(k)); return v==null?d:v; }catch(e){ return d; } };
+  var put=function(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } };
+  var esc=function(s){ return String(s).replace(/[&<>"']/g,function(c){ return '&#'+c.charCodeAt(0)+';'; }); };
+  var newId=function(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); };
+  var today=function(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+  var nf=function(v,a,b){ return v.toLocaleString('tr-TR',{minimumFractionDigits:a,maximumFractionDigits:b}); };
+  var money=function(v,m,dec){ return v==null?'—':nf(v,dec||0,dec||0)+' '+M[m].ccy; };
+  var gr=function(v){ return nf(v,0,3)+' gr'; };
+  var signed=function(v,f){ return (v>0?'+':v<0?'−':'')+f(Math.abs(v)); };
+  var cls=function(v){ return v==null||Math.abs(v)<.005?'mut':v>0?'pos':'neg'; };
+  var dateTr=function(s){ var a=s.split('-'); return new Date(+a[0],a[1]-1,+a[2]).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'}); };
+
+  // "5.950,50" · "5950.5" · "5 950,50". Fiyatta "5.950" binliktir, gramda "2.125" ondalıktır.
+  function num(s,isPrice){
+    s=String(s).replace(/[\s\u00a0\u202f]/g,'');
+    if(!/^\d[\d.,]*$/.test(s)) return NaN;
+    var c=s.lastIndexOf(','), d=s.lastIndexOf('.');
+    if(c>=0&&d>=0){ s = c>d ? s.replace(/\./g,'').replace(',','.') : s.replace(/,/g,''); }
+    else if(c>=0) s=s.replace(',','.');
+    else if(isPrice&&/^\d{1,3}(\.\d{3})+$/.test(s)) s=s.replace(/\./g,'');
+    return /^\d+(\.\d*)?$/.test(s)?parseFloat(s):NaN;
+  }
+  function validDate(s){ if(!/^\d{4}-\d\d-\d\d$/.test(s)) return false; var d=new Date(s+'T00:00:00Z'); return !isNaN(d)&&d.toISOString().slice(0,10)===s; }
+  function clean(x){
+    if(!x||!M[x.m]||!FINE[x.k]||!validDate(String(x.d))) return null;
+    var g=Number(x.g), t=Number(x.t);
+    if(!isFinite(g)||!isFinite(t)||g<=0||t<=0) return null;
+    return {id:/^[\w-]{1,40}$/.test(x.id)?String(x.id):newId(),m:x.m,k:+x.k,d:String(x.d),g:g,t:t,n:String(x.n||'').slice(0,80)};
+  }
+  function load(){ var a=get(KEY,[]); return Array.isArray(a)?a.map(clean).filter(Boolean):[]; }
+
+  // Kayıt: m=ülke, k=ayar, d=tarih, g=gram, t=ödenen toplam, n=not
+  var list=load(), price=get(PKEY,null), live=false, spread=get(SKEY,{}), filter='', edit=null, F={};
+  var disc=function(m){ return 1-(Number(spread[m])||0)/100; };
+  var now=function(m,k){ var p=price&&price[M[m].p]; return p?p*FINE[k]*disc(m):null; };
+  function save(next){
+    if(!put(KEY,next)){ toast('Kaydedilemedi: cihazın hafızası dolu veya gizli sekmedesin.'); return false; }
+    list=next; render(); return true;
+  }
+
+  function sum(rows){
+    var r={g:0,pure:0,cost:0,val:0};
+    rows.forEach(function(x){ var p=now(x.m,x.k); r.g+=x.g; r.pure+=x.g*FINE[x.k]; r.cost+=x.t; r.val=p==null||r.val==null?null:r.val+p*x.g; });
+    r.pl=r.val==null?null:r.val-r.cost; r.pct=r.pl==null?null:r.pl/r.cost*100; return r;
+  }
+  var plText=function(r,m){ return r.pl==null?'—':signed(r.pl,function(v){return money(v,m);})+' ('+signed(r.pct,function(v){return '%'+nf(v,1,1);})+')'; };
+
+  function marketCard(m){
+    var rows=list.filter(function(x){return x.m===m;}), h='<section class="card"><div class="mhead"><h2>'+M[m].flag+' '+M[m].name+'</h2>';
+    if(!rows.length) return h+'</div><p class="mut" style="margin:10px 0 0">Henüz alım yok.</p></section>';
+    var nowL=disc(m)<1?'Bozdursan 1 gram':'Şu an 1 gram', s=sum(rows), ks=Object.keys(FINE).map(Number).sort(function(a,b){return b-a;}).filter(function(k){ return rows.some(function(x){return x.k===k;}); });
+    var one=ks.length===1, k=one?ks[0]:24, avg=one?s.cost/s.g:s.cost/s.pure;
+    h+='<span class="num">'+gr(s.g)+'</span></div>'+
+      '<div class="pl num '+cls(s.pl)+'">'+plText(s,m)+'</div><div class="mut" style="font-size:13.5px">'+(s.pl==null?'Fiyat bekleniyor':s.pl>=0?'kârdasın':'zarardasın')+'</div>'+
+      '<div class="vs"><div><span>Ortalama alışın'+(one?'':' (24 ayar karşılığı)')+'</span><b class="num">'+money(avg,m,2)+'</b></div>'+
+      '<div><span>'+nowL+' ('+k+' ayar)</span><b class="num">'+money(now(m,k),m,2)+'</b></div></div>'+
+      '<div class="kv"><span class="mut">Ödediğin</span><span class="num">'+money(s.cost,m)+'</span></div>'+
+      '<div class="kv"><span class="mut">Bugünkü değeri</span><span class="num">'+money(s.val,m)+'</span></div>';
+    if(!one) ks.forEach(function(k){
+      var r=sum(rows.filter(function(x){return x.k===k;}));
+      h+='<div class="karat"><div class="kv"><span>'+k+' ayar · <span class="num">'+gr(r.g)+'</span></span><span class="num '+cls(r.pl)+'">'+plText(r,m)+'</span></div>'+
+        '<div class="kv"><span class="mut">Ortalama alışın</span><span class="num">'+money(r.cost/r.g,m,2)+'</span></div>'+
+        '<div class="kv"><span class="mut">'+nowL+'</span><span class="num">'+money(now(m,k),m,2)+'</span></div></div>';
+    });
+    return h+'</section>';
+  }
+
+  function render(){
+    var g=0,pure=0,w=0; list.forEach(function(x){ g+=x.g; pure+=x.g*FINE[x.k]; w+=x.g*FINE[x.k]*disc(x.m); });
+    $('tGram').textContent=gr(g);
+    $('tVal').textContent=price&&g?'Bugün '+money(w*price.gramTry,'TR')+'  =  '+money(w*price.gramSek,'SE'):'';
+    $('tPure').textContent=g&&Math.abs(pure-g)>1e-9?'Has altın karşılığı '+gr(pure):'';
+    if(price){
+      $('prices').innerHTML=['TR','SE'].map(function(m){ var p=price[M[m].p], pr=price[M[m].p+'Prev'], c=pr?(p/pr-1)*100:null;
+        return '<span><span class="mut">24 ayar gram</span> <b class="num">'+money(p,m,2)+'</b>'+(c==null?'':' <span class="num '+cls(c)+'">'+signed(c,function(v){return '%'+nf(v,2,2);})+'</span>')+'</span>'; }).join('');
+      $('stamp').textContent=(live?'Canlı piyasa fiyatı · ':'Son bilinen fiyat · ')+new Date(price.t*1000).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+    }
+    $('markets').innerHTML=marketCard('TR')+marketCard('SE');
+    var rows=list.filter(function(x){return !filter||x.m===filter;}).sort(function(a,b){ return a.d<b.d?1:a.d>b.d?-1:a.id<b.id?1:-1; });
+    $('list').innerHTML=rows.map(function(x){ var r=sum([x]);
+      return '<button class="item" data-id="'+x.id+'"><span><b class="num">'+gr(x.g)+'</b> · '+x.k+' ayar '+M[x.m].flag+'</span><span class="r num">'+money(x.t,x.m)+'</span>'+
+        '<small>'+dateTr(x.d)+' · gramı <span class="num">'+money(x.t/x.g,x.m,2)+'</span>'+(x.n?' · '+esc(x.n):'')+'</small><small class="r num '+cls(r.pl)+'">'+plText(r,x.m)+'</small></button>'; }).join('')||
+      '<div class="empty">'+(list.length?'Bu ülkede alım yok.':'İlk alımını aşağıdaki “Altın ekle” düğmesiyle gir. Eski tarihli alımlarını da ekleyebilirsin.')+'</div>';
+  }
+
+  function loadPrice(){
+    return fetch('/api/altin').then(function(r){return r.json();}).then(function(d){
+      if(!d.ok) throw 0; price=d; live=true; put(PKEY,d); $('warn').hidden=true; render();
+    }).catch(function(){ live=false; $('warn').textContent=price?'Güncel fiyat alınamadı; son bilinen fiyatla hesaplandı.':'Fiyat alınamadı. Birazdan tekrar denenecek; alımlarını yine de girebilirsin.';
+      $('warn').hidden=false; if(!price) $('prices').innerHTML=''; render(); });
+  }
+
+  function seg(id,v){ [].forEach.call($(id).children,function(b){ b.setAttribute('aria-pressed',String(b.dataset.v===String(v))); }); }
+  function segOn(id,fn){ $(id).addEventListener('click',function(e){ var b=e.target.closest('button'); if(b){ seg(id,b.dataset.v); fn(b.dataset.v); } }); }
+  function formSum(){
+    var g=num($('fG').value), p=num($('fP').value,true), c=M[F.m].ccy;
+    $('fPl').textContent=(F.t==='gram'?'1 gram fiyatı':'Toplam ödediğim')+' ('+c+')';
+    if(!(g>0&&p>0)){ var n=price&&price[M[F.m].p]; $('fSum').textContent=n?'Bugün piyasada '+F.k+' ayar gram: '+money(n*FINE[F.k],F.m,2):''; return; }
+    var tot=F.t==='gram'?g*p:p;
+    $('fSum').textContent=gr(g)+' × '+money(tot/g,F.m,2)+' = '+money(tot,F.m,2);
+  }
+  function openForm(x){
+    edit=x||null; var last=list[list.length-1];
+    F=x?{m:x.m,k:x.k,t:'total'}:{m:last?last.m:'TR',k:last?last.k:24,t:'gram'};
+    $('dTitle').textContent=x?'Alımı düzenle':'Altın ekle'; $('fDel').hidden=!x; $('fErr').hidden=true;
+    $('fD').max=today(); $('fD').value=x?x.d:today();
+    $('fG').value=x?String(x.g).replace('.',','):''; $('fP').value=x?String(Math.round(x.t*100)/100).replace('.',','):''; $('fN').value=x?x.n:'';
+    seg('fM',F.m); seg('fK',F.k); seg('fT',F.t); formSum(); $('dlg').showModal();
+  }
+  segOn('fM',function(v){F.m=v;formSum();}); segOn('fK',function(v){F.k=+v;formSum();});
+  segOn('fT',function(v){ if(v===F.t) return; // girilen fiyatı yeni biçime çevir
+    var g=num($('fG').value), p=num($('fP').value,true); F.t=v;
+    if(g>0&&p>0) $('fP').value=String(Math.round((v==='total'?p*g:p/g)*100)/100).replace('.',','); formSum(); });
+  segOn('filter',function(v){filter=v;render();});
+  $('fG').oninput=$('fP').oninput=formSum;
+  $('form').addEventListener('submit',function(e){ e.preventDefault();
+    var g=num($('fG').value), p=num($('fP').value,true), d=$('fD').value, bad='';
+    if(!validDate(d)||d>today()) bad='Geçerli bir tarih seç (gelecek tarih olamaz).';
+    else if(!(g>0)) bad='Gramı sayı olarak yaz, örneğin 5 veya 2,5.';
+    else if(!(p>0)) bad='Fiyatı sayı olarak yaz, örneğin 5.950 veya 5950,50.';
+    if(bad){ $('fErr').textContent=bad; $('fErr').hidden=false; return; }
+    var x={id:edit?edit.id:newId(),m:F.m,k:F.k,d:d,g:g,t:F.t==='gram'?g*p:p,n:$('fN').value.trim()};
+    if(save(edit?list.map(function(o){return o.id===x.id?x:o;}):list.concat(x))){ $('dlg').close(); toast(edit?'Güncellendi':'Eklendi');
+      if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(function(){}); }
+  });
+  $('fDel').onclick=function(){ var old=edit; if(save(list.filter(function(o){return o.id!==old.id;}))){ $('dlg').close(); toast('Alım silindi',function(){ save(list.concat(old)); }); } };
+  $('fCancel').onclick=function(){ $('dlg').close(); };
+  $('addBtn').onclick=function(){ openForm(); };
+  $('list').onclick=function(e){ var b=e.target.closest('[data-id]'); if(b) openForm(list.find(function(x){return x.id===b.dataset.id;})); };
+
+  $('setBtn').onclick=function(){ ['TR','SE'].forEach(function(m){ $('s'+m).value=String(spread[m]||0).replace('.',','); }); $('sErr').hidden=true; $('sdlg').showModal(); };
+  $('sCancel').onclick=function(){ $('sdlg').close(); };
+  $('sform').addEventListener('submit',function(e){ e.preventDefault(); var a=num($('sTR').value||'0'), b=num($('sSE').value||'0');
+    if(!(a>=0&&a<50&&b>=0&&b<50)){ $('sErr').textContent='0 ile 50 arasında bir sayı yaz.'; $('sErr').hidden=false; return; }
+    spread={TR:a,SE:b}; put(SKEY,spread); $('sdlg').close(); render(); });
+
+  var tt; function toast(msg,undo){ var el=$('toast'), b=el.lastElementChild; el.firstElementChild.textContent=msg; b.hidden=!undo; b.onclick=function(){ el.hidden=true; undo(); };
+    el.hidden=false; clearTimeout(tt); tt=setTimeout(function(){el.hidden=true;},undo?7000:3500); }
+  function download(name,type,txt){ var u=URL.createObjectURL(new Blob([txt],{type:type})), a=document.createElement('a'); a.href=u; a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(u);a.remove();},1500); }
+  $('expBtn').onclick=function(){ download('altin-yedek-'+today()+'.json','application/json',JSON.stringify({app:'altin',v:1,gold:list,spread:spread})); };
+  $('csvBtn').onclick=function(){
+    var n=function(v){ return String(Math.round(v*1000)/1000).replace('.',','); };
+    var q=function(s){ s=/^[=+\-@\t]/.test(s)?"'"+s:s; return '"'+s.replace(/"/g,'""')+'"'; };
+    download('altin-'+today()+'.csv','text/csv;charset=utf-8','\ufeffTarih;Ülke;Ayar;Gram;Gram fiyatı;Toplam;Para birimi;Not\r\n'+
+      list.slice().sort(function(a,b){return a.d<b.d?-1:1;}).map(function(x){ return [x.d,M[x.m].name,x.k,n(x.g),n(x.t/x.g),n(x.t),x.m==='TR'?'TRY':'SEK',q(x.n)].join(';'); }).join('\r\n')); };
+  $('impBtn').onclick=function(){ $('file').click(); };
+  $('file').onchange=function(){ var f=this.files[0]; this.value=''; if(!f) return;
+    f.text().then(function(s){ var o=null; try{o=JSON.parse(s);}catch(e){}
+      var raw=o&&Array.isArray(o.gold)?o.gold:null, rows=raw&&raw.map(clean).filter(Boolean);
+      if(!raw||(raw.length&&!rows.length)){ toast('Bu dosya bir altın yedeği değil.'); return; }
+      if(!confirm('Yedekte '+rows.length+' alım var. Şu anki '+list.length+' alımın yerine geçsin mi?')) return;
+      if(o.spread&&typeof o.spread==='object'){ spread={}; ['TR','SE'].forEach(function(m){ var v=Number(o.spread[m]); spread[m]=v>=0&&v<50?v:0; }); put(SKEY,spread); }
+      if(save(rows)) toast(rows.length+' alım yüklendi'+(rows.length<raw.length?', '+(raw.length-rows.length)+' bozuk kayıt atlandı':'')); }); };
+
+  if(new URLSearchParams(location.search).get('me')==='1') $('back').href='/?me=1';
+  addEventListener('storage',function(e){ if(e.key===KEY){ list=load(); render(); } });
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) loadPrice(); });
+  setInterval(function(){ if(!document.hidden) loadPrice(); },60000);
+  render(); loadPrice();
+})();
+</script>
+</body>
+</html>

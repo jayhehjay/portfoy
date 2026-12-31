@@ -1163,6 +1163,28 @@ def fetch_fx():
     _fx_cache["data"] = out; _fx_cache["t"] = now
     return out
 
+OUNCE_G = 31.1034768      # 1 troy ons = 31,1034768 gram
+_altin_cache = {"t": 0, "data": None}
+
+def fetch_altin():
+    """24 ayar gram altin: TL ve SEK (ons fiyati / 31,1035 x dolar kuru). /altin.html kullanir."""
+    now = time.time()
+    if _altin_cache["data"] and now - _altin_cache["t"] < 60:
+        return _altin_cache["data"]
+    oz = fetch_spot("XAUUSD")
+    if oz.get("ok") and oz.get("price"):
+        src, usd, prev = "spot", oz["price"], oz.get("prevClose")
+    else:                                  # spot kaynagi yoksa vadeli fiyata dus
+        oz = fetch_quote("GC=F")
+        src, usd, prev = "futures", oz["price"], oz.get("prev")
+    out = {"ok": True, "source": src, "ounceUsd": usd, "t": int(now)}
+    for key, sym in (("gramTry", "USDTRY=X"), ("gramSek", "USDSEK=X")):
+        fx = fetch_quote(sym)
+        out[key] = usd / OUNCE_G * fx["price"]
+        out[key + "Prev"] = (prev / OUNCE_G * fx["prev"]) if (prev and fx.get("prev")) else None
+    _altin_cache["data"] = out; _altin_cache["t"] = now
+    return out
+
 def _clean(s):
     s = re.sub(r"<!\[CDATA\[(.*?)\]\]>", r"\1", s, flags=re.S)
     s = re.sub(r"<.*?>", "", s)
@@ -1931,6 +1953,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if p.path == "/api/fx":
                 try:
                     return _json(self, fetch_fx())
+                except Exception as e:
+                    return _json(self, {"ok": False, "error": str(e)})
+            if p.path == "/api/altin":
+                try:
+                    return _json(self, fetch_altin())
                 except Exception as e:
                     return _json(self, {"ok": False, "error": str(e)})
             if p.path == "/api/newsfeed":
